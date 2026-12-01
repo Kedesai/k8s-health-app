@@ -14,12 +14,14 @@ jobs:
       - name: Build Docker image
         run: docker build -t health-app:latest .
 
-      # Uncomment the line below if using Minikube instead of Docker Desktop/Kind:
-      # - run: minikube image load health-app:latest
+      - name: Import image into Kubernetes containerd
+        run: |
+          docker save health-app:latest -o health-app.tar
+          sudo ctr -n k8s.io images import health-app.tar
+          rm -f health-app.tar
 
       - name: Deploy to Kubernetes
         run: |
           kubectl apply -f k8s/deployment.yaml
           kubectl rollout restart deployment/health-app
           kubectl rollout status deployment/health-app
-
