@@ -12,7 +12,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t health-app:latest .
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t health-app:latest .
 
       - name: Import image into Kubernetes containerd
         run: |
@@ -24,4 +24,21 @@ jobs:
         run: |
           kubectl apply -f k8s/deployment.yaml
           kubectl rollout restart deployment/health-app
-          kubectl rollout status deployment/health-app
+          kubectl rollout status deployment/health-app --timeout=90s
+
+      - name: Post-Deployment Health Check
+        run: |
+          echo "=== Pod Status ==="
+          kubectl get pods -l app=health-app -o wide
+
+          echo "=== Querying /healthz Endpoint ==="
+          curl --fail --retry 5 --retry-delay 2 http://localhost:30080/healthz
+          echo ""
+
+          echo "=== Querying / Endpoint (Version Check) ==="
+          curl --fail http://localhost:30080/
+          echo ""
+
+      - name: Clean up old Docker images
+        if: always()
+        run: docker image prune -f
