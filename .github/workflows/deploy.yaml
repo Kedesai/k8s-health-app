@@ -31,14 +31,14 @@ jobs:
           echo "=== Pod Status ==="
           kubectl get pods -l app=health-app -o wide
 
-          echo "=== Querying /healthz Endpoint ==="
-          curl --fail --retry 5 --retry-delay 2 http://localhost:30080/healthz
+          NODE_IP=$(hostname -I | awk '{print $1}')
+          echo "=== Querying /healthz on $NODE_IP:30080 ==="
+          curl --fail --retry 5 --retry-delay 2 http://$NODE_IP:30080/healthz
           echo ""
 
-          echo "=== Querying / Endpoint (Version Check) ==="
-          curl --fail http://localhost:30080/
-          echo ""
-
+          echo "=== Querying / on $NODE_IP:30080 ==="
+          curl --fail http://$NODE_IP:30080/
+      
       - name: Clean up old Docker images
         if: always()
         run: docker image prune -f
