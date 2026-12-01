@@ -1,0 +1,25 @@
+name: Build and Deploy to Local K8s
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t health-app:latest .
+
+      # Uncomment the line below if using Minikube instead of Docker Desktop/Kind:
+      # - run: minikube image load health-app:latest
+
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl apply -f k8s/deployment.yaml
+          kubectl rollout restart deployment/health-app
+          kubectl rollout status deployment/health-app
+
